@@ -1,0 +1,63 @@
+@model PayrollAttendanceSummary?
+@{
+    ViewData["Title"] = "Payroll";
+    var employees = ViewBag.Employees as List<Employee> ?? new();
+    var from = (DateTime)ViewBag.From;
+    var to = (DateTime)ViewBag.To;
+    var pay = ViewBag.Pay as HrAttendance.Domain.Payroll.PayrollAmount;
+}
+<h1>Payroll attendance summary</h1>
+
+<form method="get" class="row">
+    <select name="employeeId">
+        @foreach (var employee in employees)
+        {
+            <option value="@employee.Id">@employee.EmployeeCode - @employee.FullName</option>
+        }
+    </select>
+    <label>From <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" /></label>
+    <label>To <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" /></label>
+    <button type="submit">Build summary</button>
+</form>
+
+@if (ViewBag.Error is string error)
+{
+    <p class="flash error">@error</p>
+}
+
+@if (Model is not null)
+{
+    <p>@Model.PeriodStart.ToString("yyyy-MM-dd") to @Model.PeriodEnd.ToString("yyyy-MM-dd")</p>
+    <table>
+        <tbody>
+        <tr><th>Present days</th><td>@Model.PresentDays</td></tr>
+        <tr><th>Late days</th><td>@Model.LateDays</td></tr>
+        <tr><th>Half days</th><td>@Model.HalfDays</td></tr>
+        <tr><th>Absent days</th><td>@Model.AbsentDays</td></tr>
+        <tr><th>Paid leave</th><td>@Model.PaidLeaveDays</td></tr>
+        <tr><th>Unpaid leave</th><td>@Model.UnpaidLeaveDays</td></tr>
+        <tr><th>Holidays</th><td>@Model.HolidayDays</td></tr>
+        <tr><th>Missions</th><td>@Model.MissionDays</td></tr>
+        <tr><th>Remote days</th><td>@Model.RemoteDays</td></tr>
+        <tr><th>Missing punch days</th><td>@Model.MissingPunchDays</td></tr>
+        <tr><th>Late minutes</th><td>@Model.TotalLateMinutes</td></tr>
+        <tr><th>Overtime minutes</th><td>@Model.TotalOvertimeMinutes</td></tr>
+        <tr><th>Unresolved exceptions</th><td>@Model.UnresolvedExceptions</td></tr>
+        <tr><th>Payable days</th><td>@Model.PayableDays</td></tr>
+        </tbody>
+    </table>
+
+    @if (pay is not null)
+    {
+        <h2>Pay</h2>
+        <table>
+            <tbody>
+            <tr><th>Day rate</th><td>@pay.DayRate.ToString("N2")</td></tr>
+            <tr><th>Gross</th><td>@pay.GrossPay.ToString("N2")</td></tr>
+            <tr><th>Overtime</th><td>@pay.OvertimePay.ToString("N2")</td></tr>
+            <tr><th>Late deduction</th><td>@pay.LateDeduction.ToString("N2")</td></tr>
+            <tr><th>Total</th><td><strong>@pay.TotalPay.ToString("N2")</strong></td></tr>
+            </tbody>
+        </table>
+    }
+}
