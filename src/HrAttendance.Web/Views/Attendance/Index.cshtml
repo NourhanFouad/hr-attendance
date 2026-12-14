@@ -4,69 +4,92 @@
     var day = (DateTime)ViewBag.Date;
     var employees = ViewBag.Employees as List<Employee> ?? new();
     var exceptions = ViewBag.Exceptions as List<HrAttendance.Domain.Attendance.AttendanceException> ?? new();
+    var names = employees.ToDictionary(e => e.Id, e => e.FullName);
 }
-<h1>Daily attendance &middot; @day.ToString("yyyy-MM-dd")</h1>
+<div class="page-head">
+    <h1>Daily attendance</h1>
+    <p>@day.ToString("dddd d MMMM yyyy") &middot; @Model.Count calculated</p>
+</div>
 
-<form method="get" class="row">
-    <label>Date <input type="date" name="date" value="@day.ToString("yyyy-MM-dd")" /></label>
-    <button type="submit">Show</button>
-</form>
+<section class="card">
+    <div class="filters">
+        <form method="get">
+            <label>Date <input type="date" name="date" value="@day.ToString("yyyy-MM-dd")" /></label>
+            <button type="submit" class="secondary">Show</button>
+        </form>
+        <form method="post" asp-action="Calculate">
+            @Html.AntiForgeryToken()
+            <label>Recalculate for
+                <select name="employeeId">
+                    @foreach (var employee in employees)
+                    {
+                        <option value="@employee.Id">@employee.EmployeeCode - @employee.FullName</option>
+                    }
+                </select>
+            </label>
+            <input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd")" />
+            <button type="submit">Calculate this day</button>
+        </form>
+    </div>
 
-<form method="post" asp-action="Calculate" class="row">
-    @Html.AntiForgeryToken()
-    <select name="employeeId">
-        @foreach (var employee in employees)
-        {
-            <option value="@employee.Id">@employee.EmployeeCode - @employee.FullName</option>
-        }
-    </select>
-    <input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd")" />
-    <button type="submit">Calculate this day</button>
-</form>
-
-<table>
-    <thead><tr><th>Employee</th><th>Status</th><th>In</th><th>Out</th><th>Worked</th><th>Late</th><th>Early</th><th>Overtime</th><th>Approved</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var row in Model)
+    @if (Model.Count > 0)
     {
-        <tr>
-            <td>@row.EmployeeId</td>
-            <td>@row.Status</td>
-            <td>@(row.CheckIn?.ToString("HH:mm") ?? "-")</td>
-            <td>@(row.CheckOut?.ToString("HH:mm") ?? "-")</td>
-            <td>@row.WorkedMinutes min</td>
-            <td>@row.LateMinutes min</td>
-            <td>@row.EarlyLeaveMinutes min</td>
-            <td>@row.OvertimeMinutes min</td>
-            <td>@(row.IsApproved ? "yes" : "no")</td>
-            <td>
-                @if (!row.IsApproved)
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Employee</th><th>Status</th><th>In</th><th>Out</th><th class="num">Worked</th><th class="num">Late</th><th class="num">Early</th><th class="num">Overtime</th><th>Approved</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var row in Model)
                 {
-                    <form method="post" asp-action="Approve">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="employeeId" value="@row.EmployeeId" />
-                        <input type="hidden" name="date" value="@row.Date.ToString("yyyy-MM-dd")" />
-                        <button type="submit">Approve</button>
-                    </form>
+                    <tr>
+                        <td>@(names.TryGetValue(row.EmployeeId, out var name) ? name : $"Employee {row.EmployeeId}")</td>
+                        <td><span class="badge status-pill">@row.Status</span></td>
+                        <td class="mono">@(row.CheckIn?.ToString("HH:mm") ?? "-")</td>
+                        <td class="mono">@(row.CheckOut?.ToString("HH:mm") ?? "-")</td>
+                        <td class="num">@row.WorkedMinutes min</td>
+                        <td class="num">@row.LateMinutes min</td>
+                        <td class="num">@row.EarlyLeaveMinutes min</td>
+                        <td class="num">@row.OvertimeMinutes min</td>
+                        <td>@if (row.IsApproved) { <span class="badge ok">yes</span> } else { <span class="badge neutral">no</span> }</td>
+                        <td>
+                            @if (!row.IsApproved)
+                            {
+                                <form method="post" asp-action="Approve">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="employeeId" value="@row.EmployeeId" />
+                                    <input type="hidden" name="date" value="@row.Date.ToString("yyyy-MM-dd")" />
+                                    <button type="submit" class="small secondary">Approve</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
                 }
-            </td>
-        </tr>
+                </tbody>
+            </table>
+        </div>
     }
-    @if (Model.Count == 0)
+    else
     {
-        <tr><td colspan="10">Nothing calculated for this day yet.</td></tr>
+        <p class="empty">Nothing calculated for this day yet. Pick a date above, or calculate one employee's day.</p>
     }
-    </tbody>
-</table>
+</section>
 
-<h2>Open exceptions (@exceptions.Count)</h2>
-<ul>
-    @foreach (var exception in exceptions)
-    {
-        <li>Employee @exception.EmployeeId &middot; @exception.Type &middot; @exception.Description</li>
-    }
-    @if (exceptions.Count == 0)
-    {
-        <li>None.</li>
-    }
-</ul>
+<section class="card">
+    <div class="card-head">
+        <h2>Open exceptions</h2>
+        <span class="muted">@exceptions.Count open</span>
+    </div>
+    <ul class="exceptions">
+        @foreach (var exception in exceptions)
+        {
+            <li>
+                <span class="type">@exception.Type</span>
+                &middot; @(names.TryGetValue(exception.EmployeeId, out var who) ? who : $"Employee {exception.EmployeeId}")
+                &middot; @exception.Description
+            </li>
+        }
+        @if (exceptions.Count == 0)
+        {
+            <li class="none">Nothing open for this day.</li>
+        }
+    </ul>
+</section>

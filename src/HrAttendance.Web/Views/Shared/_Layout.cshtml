@@ -7,18 +7,20 @@
     <link rel="stylesheet" href="~/css/site.css" />
 </head>
 <body>
-<header>
-    <strong>HR Attendance</strong>
-    <nav>
-        <a asp-controller="Employees" asp-action="Index">Employees</a>
-        <a asp-controller="Attendance" asp-action="Index">Daily attendance</a>
-        <a asp-controller="Payroll" asp-action="Index">Payroll</a>
-    </nav>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" asp-controller="Employees" asp-action="Index">HR Attendance</a>
+        <nav class="nav">
+            <a asp-controller="Employees" asp-action="Index">Employees</a>
+            <a asp-controller="Attendance" asp-action="Index">Daily attendance</a>
+            <a asp-controller="Payroll" asp-action="Index">Payroll</a>
+        </nav>
+    </div>
 </header>
 <main>
     @if (TempData["Message"] is string message)
     {
-        <p class="flash">@message</p>
+        <p class="flash success">@message</p>
     }
     @if (TempData["Error"] is string error)
     {
@@ -26,6 +28,6 @@
     }
     @RenderBody()
 </main>
-<footer><p>Demonstration build. Attendance device logs are sample data.</p></footer>
+<footer class="footer"><p>Demonstration build. Attendance device logs are sample data.</p></footer>
 </body>
 </html>

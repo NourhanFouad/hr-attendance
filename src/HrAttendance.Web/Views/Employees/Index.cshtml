@@ -2,25 +2,36 @@
 @{
     ViewData["Title"] = "Employees";
 }
-<h1>Employees</h1>
-<table>
-    <thead>
-    <tr><th>Code</th><th>Name</th><th>Department</th><th>Device id</th><th></th></tr>
-    </thead>
-    <tbody>
-    @foreach (var employee in Model)
+<div class="page-head">
+    <h1>Employees</h1>
+    <p>@Model.Count people on the demo payroll, with the device id each one punches under.</p>
+</div>
+
+<section class="card">
+    @if (Model.Count > 0)
     {
-        <tr>
-            <td>@employee.EmployeeCode</td>
-            <td>@employee.FullName</td>
-            <td>@employee.Department</td>
-            <td>@employee.DeviceUserId</td>
-            <td><a asp-action="Details" asp-route-id="@employee.Id">Open</a></td>
-        </tr>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr><th>Code</th><th>Name</th><th>Department</th><th>Device id</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var employee in Model)
+                {
+                    <tr>
+                        <td class="mono">@employee.EmployeeCode</td>
+                        <td>@employee.FullName</td>
+                        <td>@employee.Department</td>
+                        <td class="mono">@employee.DeviceUserId</td>
+                        <td><a asp-action="Details" asp-route-id="@employee.Id">Open</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
     }
-    @if (Model.Count == 0)
+    else
     {
-        <tr><td colspan="5">No employees yet. Seed the database with <code>dotnet run -- seed</code>.</td></tr>
+        <p class="empty">No employees yet. Seed the database with <code>dotnet run -- seed</code>.</p>
     }
-    </tbody>
-</table>
+</section>
